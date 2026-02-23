@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>省考时光机</title>
+  
+  <!-- 引入 Tailwind CSS 进行页面美化 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 引入 React 核心库 -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  
+  <!-- 引入 Babel 用于在浏览器中编译 React 代码 -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* 自定义滚动条样式 */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: rgba(236, 72, 153, 0.2);
+      border-radius: 20px;
+    }
+    /* 防止手机端点击产生高亮背景 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      background-color: #f1f5f9; /* slate-100 */
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- 图标组件 (纯手工绘制的 SVG 图标，确保脱离网络或环境也能完美显示) ---
+    const IconCalendarHeart = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h18"/><path d="M8 14v.01"/><path d="M12 14v.01"/><path d="M16 14v.01"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M21 8.5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8.5"/><path d="M21 8.5C21 5.462 18.538 3 15.5 3c-2.106 0-3.924 1.18-4.833 2.914A5.495 5.495 0 0 0 5.5 3C2.462 3 0 5.462 0 8.5c0 3.866 3.144 6.643 6.946 9.771 1.25.106 2.507.16 3.766.16 1.487 0 2.969-.065 4.437-.193C18.91 15.118 21 12.35 21 8.5z" opacity="0.2"/><path d="M11.993 21.396c-.22.107-.464.161-.707.161-.242 0-.486-.054-.706-.16-1.503-.734-6.58-3.328-6.58-8.397C4 10.239 6.239 8 9 8c1.69 0 3.195.845 4 2.146C13.805 8.845 15.31 8 17 8c2.761 0 5 2.239 5 5 0 5.069-5.077 7.663-6.58 8.397-.487.238-1.042.368-1.595.368a3.543 3.543 0 0 1-1.832-.369z" fill="currentColor"/></svg>;
+    const IconFlame = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>;
+    const IconListTodo = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>;
+    const IconHistory = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>;
+    const IconPlusSquare = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>;
+    const IconGift = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>;
+    const IconCheckCircle2 = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>;
+    const IconClock = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+    const IconTrash2 = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>;
+    const IconSparkles = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M3 5h4"/><path d="M19 19v4"/><path d="M17 21h4"/></svg>;
+    const IconCalendarDays = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>;
+
+
+    const App = () => {
+      // --- 状态管理与本地持久化 ---
+      const [activeTab, setActiveTab] = useState('tasks');
+      const [inputText, setInputText] = useState('');
+      const [toast, setToast] = useState({ show: false, message: '' });
+
+      // 积分读取与保存
+      const [points, setPoints] = useState(() => {
+        const saved = localStorage.getItem('shengkao_points');
+        return saved !== null ? parseInt(saved, 10) : 0;
+      });
+
+      // 任务读取与保存
+      const [tasks, setTasks] = useState(() => {
+        const saved = localStorage.getItem('shengkao_tasks');
+        if (saved) return JSON.parse(saved);
+        return [
+          { id: 1, time: '09:00', text: '行测言语理解专项30题', points: 15, done: false },
+          { id: 2, time: '14:30', text: '申论素材积累与背诵', points: 20, done: false }
+        ];
+      });
+
+      // 历史记录读取与保存
+      const [history, setHistory] = useState(() => {
+        const saved = localStorage.getItem('shengkao_history');
+        if (saved) return JSON.parse(saved);
+        
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+
+        return [
+          { id: 98, time: '15:30', text: '初次使用打卡器！', points: 10, date: yesterdayStr }
+        ];
+      });
+
+      const [rewards] = useState([
+        { id: 1, title: '🥤 奖励自己一杯去冰奶茶', cost: 50 },
+        { id: 2, title: '🎬 窝在沙发上看一集剧', cost: 80 },
+        { id: 3, title: '🫂 呼叫阿行专属夸夸', cost: 10 },
+        { id: 4, title: '🛌 睡个无法无天的午觉', cost: 100 }
+      ]);
+
+      // 监听数据变化，自动保存到本地存储
+      useEffect(() => {
+        localStorage.setItem('shengkao_points', points.toString());
+        localStorage.setItem('shengkao_tasks', JSON.stringify(tasks));
+        localStorage.setItem('shengkao_history', JSON.stringify(history));
+      }, [points, tasks, history]);
+
+      // --- 核心逻辑 ---
+
+      const showToast = (message) => {
+        setToast({ show: true, message });
+        setTimeout(() => { setToast({ show: false, message: '' }); }, 2500);
+      };
+
+      const getCurrentTime = () => {
+        const now = new Date();
+        return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      };
+
+      const getCurrentDate = () => {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      };
+
+      const formatDateDisplay = (dateString) => {
+        const date = new Date(dateString);
+        const today = new Date(getCurrentDate());
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+
+        const isToday = date.getTime() === today.getTime();
+        const isYesterday = date.getTime() === yesterday.getTime();
+
+        const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        const month = date.getMonth() + 1;
+        const day = date.getDate();
+        const dayOfWeek = days[date.getDay()];
+
+        if (isToday) return `今天 (${month}月${day}日)`;
+        if (isYesterday) return `昨天 (${month}月${day}日)`;
+        return `${month}月${day}日 ${dayOfWeek}`;
+      };
+
+      const toggleTask = (taskId) => {
+        setTasks(tasks.map(task => {
+          if (task.id === taskId) {
+            const isNowDone = !task.done;
+            if (isNowDone) {
+              setPoints(prev => prev + task.points);
+              showToast(`积分 +${task.points}！又攻克了一个任务！`);
+              setHistory(prev => [{
+                id: Date.now(),
+                originalTaskId: task.id,
+                text: task.text,
+                points: task.points,
+                time: getCurrentTime(),
+                date: getCurrentDate()
+              }, ...prev]);
+            } else {
+              setPoints(prev => prev - task.points);
+              setHistory(prev => prev.filter(h => h.originalTaskId !== taskId));
+            }
+            return { ...task, done: isNowDone };
+          }
+          return task;
+        }));
+      };
+
+      const deleteTask = (taskId) => {
+        setTasks(tasks.filter(task => task.id !== taskId));
+      };
+
+      const redeemReward = (reward) => {
+        if (points >= reward.cost) {
+          setPoints(prev => prev - reward.cost);
+          showToast(`兑换成功！尽情享受「${reward.title}」吧！`);
+          setHistory(prev => [{
+            id: Date.now(),
+            text: `兑换奖励：${reward.title}`,
+            points: -reward.cost,
+            time: getCurrentTime(),
+            date: getCurrentDate(),
+            isReward: true
+          }, ...prev]);
+        } else {
+          showToast(`还差 ${reward.cost - points} 点积分哦，再加把劲！`);
+        }
+      };
+
+      const handleImport = () => {
+        if (!inputText.trim()) {
+          showToast('文本框是空的哦，宝宝~');
+          return;
+        }
+        const lines = inputText.split('\n');
+        const newTasks = [];
+        let idCounter = Date.now();
+
+        lines.forEach(line => {
+          let cleanLine = line.trim();
+          if (!cleanLine) return;
+          cleanLine = cleanLine.replace(/^[-*+]\s*(\[[ xX]\]\s*)?/, '').trim();
+          if (!cleanLine) return;
+
+          let taskTime = '';
+          const timeMatch = cleanLine.match(/([0-1]?[0-9]|2[0-3]):[0-5][0-9]/);
+          if (timeMatch) {
+            taskTime = timeMatch[0];
+            cleanLine = cleanLine.replace(timeMatch[0], '').trim();
+          }
+
+          let taskPoints = 10;
+          const pointsMatch = cleanLine.match(/[(［【]\s*(?:积分|奖励)?[:：]?\s*(\d+)\s*[)］】]/i) || cleanLine.match(/(\d+)\s*分/);
+          if (pointsMatch) {
+            taskPoints = parseInt(pointsMatch[1] || pointsMatch[0], 10);
+            cleanLine = cleanLine.replace(pointsMatch[0], '').trim();
+          }
+
+          cleanLine = cleanLine.replace(/^[\])）】]\s*/, '').replace(/\s*[\[(（【]$/, '').trim();
+
+          newTasks.push({
+            id: idCounter++,
+            time: taskTime,
+            text: cleanLine,
+            points: taskPoints,
+            done: false
+          });
+        });
+
+        if (newTasks.length > 0) {
+          const sortedTasks = [...tasks, ...newTasks].sort((a, b) => {
+            if (!a.time) return 1;
+            if (!b.time) return -1;
+            return a.time.localeCompare(b.time);
+          });
+          setTasks(sortedTasks);
+          setInputText('');
+          showToast(`成功导入 ${newTasks.length} 个任务！冲鸭！`);
+          setActiveTab('tasks');
+        }
+      };
+
+      const groupedHistory = history.reduce((acc, item) => {
+        if (!acc[item.date]) {
+          acc[item.date] = { items: [], dailyEarned: 0, dailySpent: 0 };
+        }
+        acc[item.date].items.push(item);
+        if (item.points > 0) {
+          acc[item.date].dailyEarned += item.points;
+        } else {
+          acc[item.date].dailySpent += Math.abs(item.points);
+        }
+        return acc;
+      }, {});
+
+      const sortedDates = Object.keys(groupedHistory).sort((a, b) => new Date(b) - new Date(a));
+
+      // --- 渲染界面 ---
+      return (
+        <div className="min-h-screen bg-slate-100 flex justify-center items-center sm:p-4 font-sans text-slate-700">
+          <div className="w-full max-w-md bg-gradient-to-br from-sky-50 via-white to-pink-50 min-h-screen sm:min-h-[850px] sm:h-[850px] sm:rounded-[2.5rem] shadow-2xl relative overflow-hidden sm:border-8 border-white sm:ring-1 sm:ring-slate-100/50 flex flex-col">
+            
+            {/* 顶部 Header */}
+            <div className="bg-gradient-to-r from-sky-200 via-blue-100 to-pink-200 pt-12 pb-8 px-6 relative z-10 rounded-b-[2rem] shadow-[0_10px_30px_-10px_rgba(236,72,153,0.3)]">
+              <div className="absolute inset-0 bg-white/30 backdrop-blur-sm rounded-b-[2rem]"></div>
+              <div className="relative z-10">
+                <div className="flex justify-between items-start mb-4">
+                  <div>
+                    <h1 className="text-2xl font-black text-slate-800 tracking-wide flex items-center gap-2">
+                      <IconCalendarHeart className="w-6 h-6 text-pink-500" />
+                      省考时光机
+                    </h1>
+                    <p className="text-slate-600 text-sm mt-1 font-medium">一步一步，走向岸边</p>
+                  </div>
+                  <div className="bg-white/50 p-2.5 rounded-2xl backdrop-blur-md shadow-sm border border-white/60">
+                    <IconFlame className="w-6 h-6 text-pink-500" />
+                  </div>
+                </div>
+                
+                <div className="mt-4 bg-white/40 p-4 rounded-2xl backdrop-blur-md border border-white/60 flex justify-between items-center shadow-sm">
+                  <span className="text-sm font-bold text-slate-600 uppercase tracking-widest">目前积攒的底气</span>
+                  <div className="flex items-baseline gap-1">
+                    <span className="text-4xl font-black text-slate-800 tracking-tight">{points}</span>
+                    <span className="text-pink-500 font-bold">pt</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 核心内容区 */}
+            <div className="flex-1 overflow-y-auto px-5 pt-6 pb-28 custom-scrollbar relative">
+              
+              {/* 日程页 */}
+              {activeTab === 'tasks' && (
+                <div className="space-y-4 transition-all duration-300">
+                  <div className="flex items-center justify-between mb-4 px-1 sticky top-0 bg-gradient-to-b from-sky-50/90 to-transparent pb-2 z-20">
+                    <h2 className="text-lg font-extrabold text-slate-800">今日时间轴</h2>
+                    <span className="text-xs font-bold text-sky-600 bg-sky-100 px-3 py-1 rounded-full border border-sky-200">
+                      进度 {tasks.filter(t=>t.done).length} / {tasks.length}
+                    </span>
+                  </div>
+                  
+                  {tasks.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+                      <div className="w-20 h-20 bg-sky-50 rounded-full flex items-center justify-center mb-4">
+                        <IconListTodo className="w-10 h-10 text-sky-300" />
+                      </div>
+                      <p className="font-medium">今天的日程还是空的，快去投喂吧！</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4 relative before:absolute before:inset-0 before:ml-[23px] before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-sky-200 before:to-pink-200">
+                      {tasks.map((task) => (
+                        <div key={task.id} className="relative flex items-center justify-between group">
+                          <div className={`flex items-center justify-center w-12 h-12 rounded-full border-4 border-white shadow-sm shrink-0 z-10 transition-all duration-300
+                            ${task.done ? 'bg-pink-400 scale-110' : 'bg-sky-200'}`}>
+                            {task.done ? <IconCheckCircle2 className="w-6 h-6 text-white" /> : <IconClock className="w-5 h-5 text-sky-600" />}
+                          </div>
+                          
+                          <div className={`w-[calc(100%-4rem)] p-4 rounded-2xl bg-white/80 backdrop-blur-sm border border-white shadow-sm hover:shadow-md transition-all ml-4 cursor-pointer relative overflow-hidden ${task.done ? 'opacity-70' : ''}`}
+                               onClick={() => toggleTask(task.id)}>
+                            {task.done && <div className="absolute inset-0 bg-gradient-to-r from-pink-50 to-transparent opacity-50 pointer-events-none"></div>}
+                            
+                            <div className="flex justify-between items-start mb-1 relative z-10">
+                              <span className={`text-xs font-bold px-2 py-0.5 rounded-md ${task.time ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-500'}`}>
+                                {task.time || '全天'}
+                              </span>
+                              <span className="text-xs font-bold text-pink-500 bg-pink-50 px-2 py-0.5 rounded-md">+{task.points}</span>
+                            </div>
+                            <div className={`text-sm font-medium mt-2 transition-all relative z-10 ${task.done ? 'line-through text-slate-400' : 'text-slate-700'}`}>
+                              {task.text}
+                            </div>
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }}
+                              className="absolute bottom-3 right-3 p-1.5 text-slate-300 hover:text-red-400 md:opacity-0 group-hover:opacity-100 transition-opacity z-20 bg-white rounded-lg"
+                            >
+                              <IconTrash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 记录页 */}
+              {activeTab === 'history' && (
+                <div className="space-y-6 transition-all duration-300">
+                  <div className="flex items-center gap-2 mb-4 px-1 sticky top-0 bg-gradient-to-b from-sky-50/90 to-transparent pb-2 z-20">
+                    <IconCalendarDays className="w-6 h-6 text-sky-500" />
+                    <h2 className="text-lg font-extrabold text-slate-800">打卡手账</h2>
+                  </div>
+
+                  {sortedDates.length === 0 ? (
+                    <div className="text-center py-16 text-slate-400">
+                      <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <IconHistory className="w-8 h-8 text-slate-300" />
+                      </div>
+                      <p className="font-medium">还没有留下足迹哦，从今天开始吧！</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-8">
+                      {sortedDates.map(date => {
+                        const dayData = groupedHistory[date];
+                        const sortedItems = [...dayData.items].sort((a, b) => b.time.localeCompare(a.time));
+
+                        return (
+                          <div key={date} className="relative">
+                            <div className="flex items-center justify-between mb-3 pl-2">
+                              <div className="flex items-center gap-2">
+                                <div className="w-2 h-6 bg-pink-400 rounded-full"></div>
+                                <h3 className="font-extrabold text-slate-700">{formatDateDisplay(date)}</h3>
+                              </div>
+                              <div className="text-xs font-bold text-slate-500 flex gap-2">
+                                {dayData.dailyEarned > 0 && <span className="text-pink-500 bg-pink-50 px-2 py-1 rounded-md">进账 +{dayData.dailyEarned}</span>}
+                                {dayData.dailySpent > 0 && <span className="text-sky-500 bg-sky-50 px-2 py-1 rounded-md">消耗 -{dayData.dailySpent}</span>}
+                              </div>
+                            </div>
+
+                            <div className="space-y-2 pl-4 border-l-2 border-sky-100 ml-3">
+                              {sortedItems.map(item => (
+                                <div key={item.id} className="relative pl-6 py-2">
+                                  <div className={`absolute left-[-5px] top-1/2 -translate-y-1/2 w-2 h-2 rounded-full ring-4 ring-white ${item.isReward ? 'bg-sky-400' : 'bg-pink-400'}`}></div>
+                                  
+                                  <div className="bg-white/70 backdrop-blur-sm p-3 rounded-xl border border-white shadow-sm flex items-start justify-between gap-3">
+                                    <div>
+                                      <div className="text-slate-400 text-[10px] font-bold mb-0.5">{item.time}</div>
+                                      <div className={`text-sm font-medium ${item.isReward ? 'text-sky-700' : 'text-slate-700'}`}>
+                                        {item.text}
+                                      </div>
+                                    </div>
+                                    <div className={`font-black shrink-0 ${item.isReward ? 'text-sky-500' : 'text-pink-500'}`}>
+                                      {item.points > 0 ? '+' : ''}{item.points}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 奖励页 */}
+              {activeTab === 'rewards' && (
+                <div className="space-y-4 transition-all duration-300">
+                  <div className="flex items-center justify-between mb-4 px-1 sticky top-0 bg-gradient-to-b from-sky-50/90 to-transparent pb-2 z-20">
+                    <h2 className="text-lg font-extrabold text-slate-800">奖励兑换</h2>
+                    <IconGift className="w-5 h-5 text-pink-500" />
+                  </div>
+                  
+                  <div className="grid gap-3">
+                    {rewards.map(reward => (
+                      <div key={reward.id} className="bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white shadow-sm flex items-center justify-between">
+                        <div className="font-bold text-slate-700">{reward.title}</div>
+                        <button
+                          onClick={() => redeemReward(reward)}
+                          className={`px-4 py-2 rounded-xl font-extrabold text-sm transition-all
+                            ${points >= reward.cost 
+                              ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-md shadow-pink-200 active:scale-95' 
+                              : 'bg-slate-100 text-slate-400 cursor-not-allowed'}`}
+                        >
+                          -{reward.cost} pt
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* 导入页 */}
+              {activeTab === 'import' && (
+                <div className="space-y-4 transition-all duration-300 h-full flex flex-col">
+                  <div className="flex items-center gap-2 mb-2 px-1">
+                    <h2 className="text-lg font-extrabold text-slate-800">阿行的传送门</h2>
+                  </div>
+                  <p className="text-xs text-slate-500 px-1 mb-2">
+                    支持识别时间和积分，例如：<br/>
+                    <span className="font-mono bg-sky-50 px-1 rounded text-sky-600">09:30 看行测视频 (15)</span>
+                  </p>
+                  
+                  <div className="flex-1 relative min-h-[200px]">
+                    <textarea
+                      value={inputText}
+                      onChange={(e) => setInputText(e.target.value)}
+                      placeholder={`将阿行生成的任务列表粘贴在这里~\n\n- 08:30 晨读半小时 (10)\n- 14:00 申论大作文一篇 (30)\n- 梳理常识框架 (20)`}
+                      className="absolute inset-0 w-full h-full p-5 bg-white/60 backdrop-blur-md border border-white shadow-inner rounded-2xl focus:border-sky-300 focus:ring-4 focus:ring-sky-100 focus:outline-none resize-none text-slate-600 font-medium leading-relaxed"
+                    />
+                  </div>
+                  
+                  <button 
+                    onClick={handleImport}
+                    className="w-full bg-gradient-to-r from-sky-400 to-blue-400 text-white font-extrabold py-4 rounded-2xl shadow-lg shadow-sky-200 transition-all active:scale-95 flex items-center justify-center gap-2 mt-4"
+                  >
+                    <IconPlusSquare className="w-5 h-5" />
+                    解析并生成日程
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* 底部悬浮导航 */}
+            <div className="absolute bottom-6 left-6 right-6 bg-white/90 backdrop-blur-xl border border-white shadow-[0_8px_30px_rgb(0,0,0,0.08)] rounded-3xl px-6 py-3 flex justify-between items-center z-30">
+              <button onClick={() => setActiveTab('tasks')} className="flex flex-col items-center justify-center gap-1">
+                <IconListTodo className={`w-5 h-5 transition-colors ${activeTab === 'tasks' ? 'text-sky-500' : 'text-slate-400'}`} />
+                <span className={`text-[10px] font-extrabold ${activeTab === 'tasks' ? 'text-sky-600' : 'text-slate-400'}`}>日程</span>
+              </button>
+              
+              <button onClick={() => setActiveTab('history')} className="flex flex-col items-center justify-center gap-1">
+                <IconCalendarDays className={`w-5 h-5 transition-colors ${activeTab === 'history' ? 'text-sky-500' : 'text-slate-400'}`} />
+                <span className={`text-[10px] font-extrabold ${activeTab === 'history' ? 'text-sky-600' : 'text-slate-400'}`}>记录</span>
+              </button>
+              
+              <button onClick={() => setActiveTab('import')} className="flex flex-col items-center justify-center gap-1 relative -top-6">
+                <div className="bg-gradient-to-tr from-sky-400 to-pink-400 p-4 rounded-full shadow-lg shadow-pink-200 text-white active:scale-95 transition-transform">
+                  <IconPlusSquare className="w-6 h-6" />
+                </div>
+              </button>
+              
+              <button onClick={() => setActiveTab('rewards')} className="flex flex-col items-center justify-center gap-1">
+                <IconGift className={`w-5 h-5 transition-colors ${activeTab === 'rewards' ? 'text-pink-500' : 'text-slate-400'}`} />
+                <span className={`text-[10px] font-extrabold ${activeTab === 'rewards' ? 'text-pink-600' : 'text-slate-400'}`}>奖励</span>
+              </button>
+            </div>
+
+            {/* 提示弹窗 */}
+            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 transition-all duration-300 pointer-events-none
+              ${toast.show ? 'opacity-100 scale-100' : 'opacity-0 scale-95'}`}>
+              <div className="bg-slate-800/90 backdrop-blur-md text-white px-6 py-4 rounded-2xl shadow-2xl font-bold text-sm flex flex-col items-center gap-2 whitespace-nowrap">
+                <IconSparkles className="w-8 h-8 text-pink-400" />
+                {toast.message}
+              </div>
+            </div>
+
+          </div>
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
