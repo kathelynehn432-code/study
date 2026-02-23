@@ -5,36 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>省考时光机</title>
   
-  <!-- 引入 Tailwind CSS 进行页面美化 -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- 引入 React 核心库 -->
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  
-  <!-- 引入 Babel 用于在浏览器中编译 React 代码 -->
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
   <style>
-    /* 自定义滚动条样式 */
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 4px;
-    }
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background-color: rgba(236, 72, 153, 0.2);
-      border-radius: 20px;
-    }
-    /* 防止手机端点击产生高亮背景 */
-    * {
-      -webkit-tap-highlight-color: transparent;
-    }
-    body {
-      margin: 0;
-      background-color: #f1f5f9; /* slate-100 */
-    }
+    .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(236, 72, 153, 0.2); border-radius: 20px; }
+    * { -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background-color: #f1f5f9; }
   </style>
 </head>
 <body>
@@ -43,7 +24,6 @@
   <script type="text/babel">
     const { useState, useEffect } = React;
 
-    // --- 图标组件 (纯手工绘制的 SVG 图标，确保脱离网络或环境也能完美显示) ---
     const IconCalendarHeart = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h18"/><path d="M8 14v.01"/><path d="M12 14v.01"/><path d="M16 14v.01"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M21 8.5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8.5"/><path d="M21 8.5C21 5.462 18.538 3 15.5 3c-2.106 0-3.924 1.18-4.833 2.914A5.495 5.495 0 0 0 5.5 3C2.462 3 0 5.462 0 8.5c0 3.866 3.144 6.643 6.946 9.771 1.25.106 2.507.16 3.766.16 1.487 0 2.969-.065 4.437-.193C18.91 15.118 21 12.35 21 8.5z" opacity="0.2"/><path d="M11.993 21.396c-.22.107-.464.161-.707.161-.242 0-.486-.054-.706-.16-1.503-.734-6.58-3.328-6.58-8.397C4 10.239 6.239 8 9 8c1.69 0 3.195.845 4 2.146C13.805 8.845 15.31 8 17 8c2.761 0 5 2.239 5 5 0 5.069-5.077 7.663-6.58 8.397-.487.238-1.042.368-1.595.368a3.543 3.543 0 0 1-1.832-.369z" fill="currentColor"/></svg>;
     const IconFlame = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>;
     const IconListTodo = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>;
@@ -58,56 +38,47 @@
 
 
     const App = () => {
-      // --- 状态管理与本地持久化 ---
       const [activeTab, setActiveTab] = useState('tasks');
       const [inputText, setInputText] = useState('');
       const [toast, setToast] = useState({ show: false, message: '' });
 
-      // 积分读取与保存
       const [points, setPoints] = useState(() => {
         const saved = localStorage.getItem('shengkao_points');
         return saved !== null ? parseInt(saved, 10) : 0;
       });
 
-      // 任务读取与保存
       const [tasks, setTasks] = useState(() => {
         const saved = localStorage.getItem('shengkao_tasks');
         if (saved) return JSON.parse(saved);
-        return [
-          { id: 1, time: '09:00', text: '行测言语理解专项30题', points: 15, done: false },
-          { id: 2, time: '14:30', text: '申论素材积累与背诵', points: 20, done: false }
-        ];
+        return [];
       });
 
-      // 历史记录读取与保存
       const [history, setHistory] = useState(() => {
         const saved = localStorage.getItem('shengkao_history');
         if (saved) return JSON.parse(saved);
-        
-        const yesterday = new Date();
-        yesterday.setDate(yesterday.getDate() - 1);
-        const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
+        return [];
+      });
 
+      // 新增：奖励读取与保存
+      const [rewards, setRewards] = useState(() => {
+        const saved = localStorage.getItem('shengkao_rewards');
+        if (saved) return JSON.parse(saved);
         return [
-          { id: 98, time: '15:30', text: '初次使用打卡器！', points: 10, date: yesterdayStr }
+          { id: 1, title: '🥤 点一杯去冰奶茶', cost: 50 },
+          { id: 2, title: '🫂 呼叫阿行专属夸夸', cost: 10 }
         ];
       });
 
-      const [rewards] = useState([
-        { id: 1, title: '🥤 奖励自己一杯去冰奶茶', cost: 50 },
-        { id: 2, title: '🎬 窝在沙发上看一集剧', cost: 80 },
-        { id: 3, title: '🫂 呼叫阿行专属夸夸', cost: 10 },
-        { id: 4, title: '🛌 睡个无法无天的午觉', cost: 100 }
-      ]);
+      // 新增：添加奖品的输入状态
+      const [newRewardTitle, setNewRewardTitle] = useState('');
+      const [newRewardCost, setNewRewardCost] = useState('');
 
-      // 监听数据变化，自动保存到本地存储
       useEffect(() => {
         localStorage.setItem('shengkao_points', points.toString());
         localStorage.setItem('shengkao_tasks', JSON.stringify(tasks));
         localStorage.setItem('shengkao_history', JSON.stringify(history));
-      }, [points, tasks, history]);
-
-      // --- 核心逻辑 ---
+        localStorage.setItem('shengkao_rewards', JSON.stringify(rewards));
+      }, [points, tasks, history, rewards]);
 
       const showToast = (message) => {
         setToast({ show: true, message });
@@ -149,7 +120,7 @@
             const isNowDone = !task.done;
             if (isNowDone) {
               setPoints(prev => prev + task.points);
-              showToast(`积分 +${task.points}！又攻克了一个任务！`);
+              showToast(`积分 +${task.points}！阿行全程看着呢！`);
               setHistory(prev => [{
                 id: Date.now(),
                 originalTaskId: task.id,
@@ -172,26 +143,47 @@
         setTasks(tasks.filter(task => task.id !== taskId));
       };
 
+      // 新增：上架新奖品
+      const addReward = () => {
+        if (!newRewardTitle.trim() || !newRewardCost) {
+          showToast('心愿名字和积分都要填上哦！');
+          return;
+        }
+        setRewards([{
+          id: Date.now(),
+          title: newRewardTitle,
+          cost: parseInt(newRewardCost, 10)
+        }, ...rewards]);
+        setNewRewardTitle('');
+        setNewRewardCost('');
+        showToast('新心愿上架成功！');
+      };
+
+      // 新增：删除奖品
+      const deleteReward = (rewardId) => {
+        setRewards(rewards.filter(r => r.id !== rewardId));
+      };
+
       const redeemReward = (reward) => {
         if (points >= reward.cost) {
           setPoints(prev => prev - reward.cost);
-          showToast(`兑换成功！尽情享受「${reward.title}」吧！`);
+          showToast(`兑换成功！理直气壮地去「${reward.title}」吧！`);
           setHistory(prev => [{
             id: Date.now(),
-            text: `兑换奖励：${reward.title}`,
+            text: `兑换心愿：${reward.title}`,
             points: -reward.cost,
             time: getCurrentTime(),
             date: getCurrentDate(),
             isReward: true
           }, ...prev]);
         } else {
-          showToast(`还差 ${reward.cost - points} 点积分哦，再加把劲！`);
+          showToast(`还差 ${reward.cost - points} 点积分，马上就够啦！`);
         }
       };
 
       const handleImport = () => {
         if (!inputText.trim()) {
-          showToast('文本框是空的哦，宝宝~');
+          showToast('文本框是空的哦~');
           return;
         }
         const lines = inputText.split('\n');
@@ -237,7 +229,7 @@
           });
           setTasks(sortedTasks);
           setInputText('');
-          showToast(`成功导入 ${newTasks.length} 个任务！冲鸭！`);
+          showToast(`成功导入 ${newTasks.length} 个任务！开火！`);
           setActiveTab('tasks');
         }
       };
@@ -257,7 +249,6 @@
 
       const sortedDates = Object.keys(groupedHistory).sort((a, b) => new Date(b) - new Date(a));
 
-      // --- 渲染界面 ---
       return (
         <div className="min-h-screen bg-slate-100 flex justify-center items-center sm:p-4 font-sans text-slate-700">
           <div className="w-full max-w-md bg-gradient-to-br from-sky-50 via-white to-pink-50 min-h-screen sm:min-h-[850px] sm:h-[850px] sm:rounded-[2.5rem] shadow-2xl relative overflow-hidden sm:border-8 border-white sm:ring-1 sm:ring-slate-100/50 flex flex-col">
@@ -413,22 +404,67 @@
                     <h2 className="text-lg font-extrabold text-slate-800">奖励兑换</h2>
                     <IconGift className="w-5 h-5 text-pink-500" />
                   </div>
+
+                  {/* 自定义心愿输入区 */}
+                  <div className="bg-white/60 backdrop-blur-sm p-4 rounded-2xl border border-white shadow-sm mb-6">
+                    <h3 className="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                      <IconSparkles className="w-4 h-4 text-pink-400" />
+                      添加专属心愿
+                    </h3>
+                    <div className="flex gap-2 mb-3">
+                      <input
+                        type="text"
+                        value={newRewardTitle}
+                        onChange={(e) => setNewRewardTitle(e.target.value)}
+                        placeholder="比如：吃顿番茄肥牛面"
+                        className="flex-1 px-3 py-2 text-sm bg-white/80 border border-sky-100 rounded-xl focus:outline-none focus:border-pink-300 focus:ring-2 focus:ring-pink-50 transition-all"
+                      />
+                      <input
+                        type="number"
+                        value={newRewardCost}
+                        onChange={(e) => setNewRewardCost(e.target.value)}
+                        placeholder="积分"
+                        className="w-20 px-3 py-2 text-sm bg-white/80 border border-sky-100 rounded-xl focus:outline-none focus:border-pink-300 focus:ring-2 focus:ring-pink-50 transition-all text-center"
+                      />
+                    </div>
+                    <button 
+                      onClick={addReward} 
+                      className="w-full py-2.5 bg-sky-100 text-sky-600 font-extrabold rounded-xl hover:bg-sky-200 active:scale-95 transition-all text-sm"
+                    >
+                      上架心愿
+                    </button>
+                  </div>
                   
                   <div className="grid gap-3">
                     {rewards.map(reward => (
-                      <div key={reward.id} className="bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white shadow-sm flex items-center justify-between">
-                        <div className="font-bold text-slate-700">{reward.title}</div>
-                        <button
-                          onClick={() => redeemReward(reward)}
-                          className={`px-4 py-2 rounded-xl font-extrabold text-sm transition-all
-                            ${points >= reward.cost 
-                              ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-md shadow-pink-200 active:scale-95' 
-                              : 'bg-slate-100 text-slate-400 cursor-not-allowed'}`}
-                        >
-                          -{reward.cost} pt
-                        </button>
+                      <div key={reward.id} className="relative bg-white/80 backdrop-blur-sm p-4 rounded-2xl border border-white shadow-sm hover:shadow-md transition-all flex items-center justify-between group">
+                        <div className="font-bold text-slate-700 pr-8">{reward.title}</div>
+                        
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => redeemReward(reward)}
+                            className={`px-4 py-2 rounded-xl font-extrabold text-sm transition-all
+                              ${points >= reward.cost 
+                                ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-md shadow-pink-200 active:scale-95 group-hover:scale-105' 
+                                : 'bg-slate-100 text-slate-400 cursor-not-allowed'}`}
+                          >
+                            -{reward.cost} pt
+                          </button>
+                          
+                          <button 
+                            onClick={() => deleteReward(reward.id)}
+                            className="absolute -top-2 -right-2 p-1.5 bg-white border border-slate-100 shadow-sm text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity rounded-full z-20"
+                          >
+                            <IconTrash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     ))}
+                    {rewards.length === 0 && (
+                      <div className="text-center py-8 text-slate-400 text-sm">
+                        心愿单空空如也，快去添加吧！
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
