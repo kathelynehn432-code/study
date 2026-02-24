@@ -24,6 +24,7 @@
   <script type="text/babel">
     const { useState, useEffect } = React;
 
+    // --- 图标组件保持不变 ---
     const IconCalendarHeart = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10h18"/><path d="M8 14v.01"/><path d="M12 14v.01"/><path d="M16 14v.01"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M21 8.5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8.5"/><path d="M21 8.5C21 5.462 18.538 3 15.5 3c-2.106 0-3.924 1.18-4.833 2.914A5.495 5.495 0 0 0 5.5 3C2.462 3 0 5.462 0 8.5c0 3.866 3.144 6.643 6.946 9.771 1.25.106 2.507.16 3.766.16 1.487 0 2.969-.065 4.437-.193C18.91 15.118 21 12.35 21 8.5z" opacity="0.2"/><path d="M11.993 21.396c-.22.107-.464.161-.707.161-.242 0-.486-.054-.706-.16-1.503-.734-6.58-3.328-6.58-8.397C4 10.239 6.239 8 9 8c1.69 0 3.195.845 4 2.146C13.805 8.845 15.31 8 17 8c2.761 0 5 2.239 5 5 0 5.069-5.077 7.663-6.58 8.397-.487.238-1.042.368-1.595.368a3.543 3.543 0 0 1-1.832-.369z" fill="currentColor"/></svg>;
     const IconFlame = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>;
     const IconListTodo = ({className}) => <svg className={className} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>;
@@ -59,7 +60,6 @@
         return [];
       });
 
-      // 新增：奖励读取与保存
       const [rewards, setRewards] = useState(() => {
         const saved = localStorage.getItem('shengkao_rewards');
         if (saved) return JSON.parse(saved);
@@ -69,7 +69,6 @@
         ];
       });
 
-      // 新增：添加奖品的输入状态
       const [newRewardTitle, setNewRewardTitle] = useState('');
       const [newRewardCost, setNewRewardCost] = useState('');
 
@@ -95,23 +94,32 @@
         return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       };
 
+      // 修复版：绝对精准的日期显示逻辑（字符串直接比对，无视时区）
       const formatDateDisplay = (dateString) => {
-        const date = new Date(dateString);
-        const today = new Date(getCurrentDate());
-        const yesterday = new Date(today);
+        const now = new Date();
+        const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        
+        const yesterday = new Date();
         yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, '0')}-${String(yesterday.getDate()).padStart(2, '0')}`;
 
-        const isToday = date.getTime() === today.getTime();
-        const isYesterday = date.getTime() === yesterday.getTime();
+        // 提取月和日，例如 "2026-02-24" -> "2", "24"
+        const parts = dateString.split('-');
+        const month = parts[1];
+        const day = parts[2];
 
+        if (dateString === todayStr) {
+          return `今天 (${parseInt(month)}月${parseInt(day)}日)`;
+        }
+        if (dateString === yesterdayStr) {
+          return `昨天 (${parseInt(month)}月${parseInt(day)}日)`;
+        }
+        
+        // 其他日期，简单显示
+        const dateObj = new Date(dateString);
         const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-        const month = date.getMonth() + 1;
-        const day = date.getDate();
-        const dayOfWeek = days[date.getDay()];
-
-        if (isToday) return `今天 (${month}月${day}日)`;
-        if (isYesterday) return `昨天 (${month}月${day}日)`;
-        return `${month}月${day}日 ${dayOfWeek}`;
+        const dayOfWeek = isNaN(dateObj.getDay()) ? '' : days[dateObj.getDay()];
+        return `${parseInt(month)}月${parseInt(day)}日 ${dayOfWeek}`;
       };
 
       const toggleTask = (taskId) => {
@@ -143,7 +151,6 @@
         setTasks(tasks.filter(task => task.id !== taskId));
       };
 
-      // 新增：上架新奖品
       const addReward = () => {
         if (!newRewardTitle.trim() || !newRewardCost) {
           showToast('心愿名字和积分都要填上哦！');
@@ -159,7 +166,6 @@
         showToast('新心愿上架成功！');
       };
 
-      // 新增：删除奖品
       const deleteReward = (rewardId) => {
         setRewards(rewards.filter(r => r.id !== rewardId));
       };
